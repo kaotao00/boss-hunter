@@ -401,13 +401,26 @@ def generate_greetings(config: dict) -> int:
         db.close()
         return 0
 
+    ai_cfg = config.get("ai", {})
+    fixed_greeting = str(ai_cfg.get("fixed_greeting") or "").strip()
+    if fixed_greeting:
+        count = 0
+        stop_event = config.get("_workbench_stop_event")
+        for job in jobs:
+            if stop_event is not None and stop_event.is_set():
+                break
+            update_job_greeting(db, job["id"], fixed_greeting)
+            update_job_status(db, job["id"], "ready")
+            count += 1
+        db.close()
+        return count
+
     resume_summary = _get_resume_summary(config)
     if not resume_summary:
         console.print("[red]无法读取简历[/red]")
         db.close()
         return 0
 
-    ai_cfg = config.get("ai", {})
     review_threshold = ai_cfg.get("greeting_review_threshold", 7.0)
     try:
         max_iterations = max(0, int(ai_cfg.get("greeting_max_iterations", 2) or 0))

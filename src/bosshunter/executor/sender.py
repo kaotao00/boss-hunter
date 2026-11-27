@@ -17,7 +17,7 @@ from bosshunter.browser import (
     press_key,
     type_text,
 )
-from bosshunter.db import get_db, get_jobs_ready_to_send, update_job_status, add_history, add_risk_event
+from bosshunter.db import get_db, get_jobs_ready_to_send, update_job_greeting, update_job_status, add_history, add_risk_event
 from bosshunter.throttle import RequestThrottle, SendWindowChecker, ProgressiveBackoff, should_take_day_off
 
 console = Console()
@@ -848,6 +848,8 @@ def send_greetings(config: dict, force: bool = False) -> int:
     """Send generated greetings. Returns count of successfully sent."""
     db = get_db()
     throttle_config = config.get("throttle", {})
+    ai_config = config.get("ai", {})
+    fixed_greeting = str(ai_config.get("fixed_greeting") or "").strip()
     stop_event = config.get("_workbench_stop_event")
     workbench_job_ids = {str(job_id) for job_id in config.get("_workbench_job_ids", [])}
     send_report = {
@@ -946,7 +948,9 @@ def send_greetings(config: dict, force: bool = False) -> int:
                 send_report["stop_reason"] = "stopped"
                 break
 
-            greeting = job.get("greeting", "")
+            greeting = fixed_greeting or job.get("greeting", "")
+            if fixed_greeting and job.get("greeting") != fixed_greeting:
+                update_job_greeting(db, job["id"], fixed_greeting)
             if not greeting:
                 update_job_status(db, job["id"], "error")
                 send_report["attempted_count"] += 1

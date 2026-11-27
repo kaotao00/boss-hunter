@@ -100,6 +100,7 @@ DEFAULTS: dict[str, Any] = {
         "thinking": "auto",
         "thinking_budget": 2048,
         "timeout_seconds": 180,
+        "proxy_url": "",
         "scoring_max_tokens": 8192,
         "scoring_max_attempts": 2,
         "scoring_concurrency": 1,
@@ -109,6 +110,7 @@ DEFAULTS: dict[str, Any] = {
         "greeting_max_attempts": 2,
         "greeting_review_threshold": 7.0,
         "greeting_max_iterations": 2,
+        "fixed_greeting": "",
     },
     "monitor": {
         "interval": 30,  # 分钟

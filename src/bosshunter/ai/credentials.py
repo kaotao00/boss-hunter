@@ -293,22 +293,22 @@ def get_ai_api_key(config: dict) -> str | None:
     service = get_ai_service(config)
     if service == "deepseek":
         return (
-            os.environ.get("DEEPSEEK_API_KEY")
+            ai_cfg.get("api_key")
+            or os.environ.get("DEEPSEEK_API_KEY")
             or os.environ.get("OPENAI_API_KEY")
-            or ai_cfg.get("api_key")
         )
     if service == "doubao":
         return (
-            os.environ.get("ARK_API_KEY")
+            ai_cfg.get("api_key")
+            or os.environ.get("ARK_API_KEY")
             or os.environ.get("OPENAI_API_KEY")
-            or ai_cfg.get("api_key")
         )
     if service == "custom":
         return (
-            os.environ.get("OPENAI_API_KEY")
-            or os.environ.get("ANTHROPIC_API_KEY")
-            or ai_cfg.get("api_key")
+            ai_cfg.get("api_key")
             or ai_cfg.get("auth_token")
+            or os.environ.get("OPENAI_API_KEY")
+            or os.environ.get("ANTHROPIC_API_KEY")
         )
     return get_anthropic_api_key(config)
 
@@ -317,6 +317,11 @@ def get_ai_key_source(config: dict) -> str | None:
     """Return only the credential source name, never the credential value."""
     ai_cfg = config.get("ai", {}) if isinstance(config, dict) else {}
     service = get_ai_service(config)
+    if service == "custom":
+        if ai_cfg.get("api_key"):
+            return "本地配置"
+        if ai_cfg.get("auth_token"):
+            return "本地配置（Auth Token）"
     candidates = {
         "deepseek": ("DEEPSEEK_API_KEY", "OPENAI_API_KEY"),
         "doubao": ("ARK_API_KEY", "OPENAI_API_KEY"),
@@ -339,23 +344,23 @@ def get_ai_base_url(config: dict) -> str | None:
     service = get_ai_service(config)
     if service == "deepseek":
         return (
-            os.environ.get("DEEPSEEK_BASE_URL")
+            ai_cfg.get("base_url")
+            or os.environ.get("DEEPSEEK_BASE_URL")
             or os.environ.get("OPENAI_BASE_URL")
-            or ai_cfg.get("base_url")
             or AI_SERVICE_PRESETS[service]["base_url"]
         )
     if service == "doubao":
         return (
-            os.environ.get("ARK_BASE_URL")
+            ai_cfg.get("base_url")
+            or os.environ.get("ARK_BASE_URL")
             or os.environ.get("OPENAI_BASE_URL")
-            or ai_cfg.get("base_url")
             or AI_SERVICE_PRESETS[service]["base_url"]
         )
     if service == "custom":
         return (
-            os.environ.get("OPENAI_BASE_URL")
+            ai_cfg.get("base_url")
+            or os.environ.get("OPENAI_BASE_URL")
             or os.environ.get("ANTHROPIC_BASE_URL")
-            or ai_cfg.get("base_url")
         )
     return os.environ.get("ANTHROPIC_BASE_URL") or ai_cfg.get("base_url")
 
@@ -490,6 +495,7 @@ def call_openai_compatible_text(
     api_key = get_ai_api_key(config)
     base_url = get_ai_base_url(config)
     model = get_openai_compatible_model(config)
+    proxy_url = str(ai_cfg.get("proxy_url") or "").strip() or None
     if not api_key or not base_url:
         return None
 
@@ -516,6 +522,7 @@ def call_openai_compatible_text(
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 json=payload,
                 timeout=request_timeout,
+                proxy=proxy_url,
             )
             response.raise_for_status()
         except Exception as exc:

@@ -252,7 +252,10 @@ def start_runtime(config: dict[str, Any] | None = None, node_executable: str = "
 def ensure_runtime(config: dict[str, Any] | None = None, wait_seconds: float = 15.0) -> bool:
     """Ensure the local Browser Runtime is ready for page operations."""
     browser = get_browser_config(config)
-    if runtime_targets(browser) is not None:
+    # The local runtime can be healthy before Chrome remote debugging is
+    # connected. Treat those states separately so diagnostics can accurately
+    # report a running Runtime alongside a missing Chrome connection.
+    if is_bosshunter_runtime(browser):
         set_browser_config(browser)
         return True
     if browser.get("runtime") != "builtin":
@@ -273,7 +276,7 @@ def ensure_runtime(config: dict[str, Any] | None = None, wait_seconds: float = 1
     start_runtime(browser, str(node.get("executable") or "node"))
     deadline = time.time() + wait_seconds
     while time.time() < deadline:
-        if runtime_targets(browser) is not None:
+        if is_bosshunter_runtime(browser):
             set_browser_config(browser)
             return True
         time.sleep(0.5)

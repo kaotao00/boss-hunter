@@ -86,6 +86,7 @@ def check_ai_connection(config: dict, required: bool = True) -> list[dict[str, s
 		]
 
 	base_url = str(base_url_value or "").strip()
+	proxy_url = str(ai_cfg.get("proxy_url") or "").strip() or None
 	if service == "custom" and provider == "openai_compatible" and not base_url:
 		return [
 			_check(
@@ -116,7 +117,7 @@ def check_ai_connection(config: dict, required: bool = True) -> list[dict[str, s
 		headers["anthropic-version"] = "2023-06-01"
 
 	try:
-		result = httpx.get(models_url, headers=headers, timeout=8, follow_redirects=True)
+		result = httpx.get(models_url, headers=headers, timeout=8, follow_redirects=True, proxy=proxy_url)
 	except httpx.TimeoutException:
 		return [
 			_check(
